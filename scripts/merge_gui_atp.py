@@ -84,7 +84,7 @@ def merge_info(ws, gui) -> None:
     version = gui_version(gui)
     ws["B2"] = (f"{ws['B2'].value}; and {version}, the desktop application "
                 "(second part of this workbook)")
-    ws["C2"] = (f"ATP v1.3 — {date.today().isoformat()} — both parts run in Docker, "
+    ws["C2"] = (f"ATP v1.3.1 — {date.today().isoformat()} — both parts run in Docker, "
                 "on a Linux, macOS or Windows host")
 
     r = ws.max_row + 2

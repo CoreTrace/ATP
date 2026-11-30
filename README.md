@@ -54,6 +54,7 @@ ATP/
 ├── GUIDE_TESTEUR.md                    ← Part 1: the commands of every scenario (in French)
 ├── atp.sh  docker/  datasets/  proofs/ ← Part 1: the test environment
 ├── CoreTrace-GUI_ATP_appendices.zip    ← Part 2: its own README, environment and data set
+├── CHANGELOG-ATP.md                    ← what changed in the plan, version by version
 └── scripts/  CoreTrace-GUI_ATP.xlsx    ← for the CoreTrace team, not needed to test
 ```
 
@@ -121,8 +122,9 @@ Open `ATP_CoreTrace.xlsx` (the same workbook as the one delivered on the platfor
   steps — getting the repository, then the two commands of section 2 — are
   already done; continue with its fifth step, inside the container.
 
-The 44 toolchain scenarios need about 7 minutes of machine time in total; the
-longest is `CONC-08` (3 minutes). The rest is reading and copying.
+The 44 toolchain scenarios need about 7 minutes of machine time in total on an
+8-core laptop, up to three times more on a slower machine or under WSL; the
+longest is `CONC-08` (3 to 10 minutes). The rest is reading and copying.
 
 Every step is a command to paste in the container, from `/atp`; each scenario
 begins with the `cd` it needs. `GUIDE_TESTEUR.md` (in French) lists the same

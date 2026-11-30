@@ -48,9 +48,12 @@ environnement et sa propre notice : voir la section 5 de `README.md`.
 3. Déroulez `ENV-02` ci-dessous : il récupère le dépôt (si ce n'est pas déjà fait),
    construit l'image et ouvre le conteneur.
 
-À partir de là, **toutes les commandes se tapent dans le conteneur**. Chaque
-bloc commence par `cd /atp` pour repartir du bon dossier. Si vous quittez le
-conteneur (`exit`), relancez simplement `./atp.sh linux`.
+À partir de là, **toutes les commandes se tapent dans le conteneur**. La
+première ligne de chaque bloc repart de `/atp`. La ligne N d'un bloc est
+l'étape N de la colonne *Steps* du classeur (les lignes commençant par `#`
+sont des commentaires et ne comptent pas) : quand « Attendu » cite
+« step 3 », c'est la troisième ligne du bloc. Si vous quittez le conteneur
+(`exit`), relancez simplement `./atp.sh linux`.
 
 Pour chaque scénario, remplissez la colonne **Feedback** du classeur avec `OK`,
 `KO` ou `Not run`, puis ce que vous avez vu. `OK` seulement si **tout** ce qui
@@ -74,7 +77,10 @@ Joignez la commande exacte, la sortie complète et le résultat de :
 def block(sc: dict) -> str:
     steps = list(sc["steps"])
     if not sc["id"].startswith("ENV"):
-        steps.insert(0, "cd /atp")
+        # Start from /atp without adding a line: line N of the block must stay
+        # step N of the workbook, which the expected results quote.
+        first = steps[0]
+        steps[0] = f"cd /atp/{first[3:]}" if first.startswith("cd ") else f"cd /atp && {first}"
     eip = f" ({sc['eip']})" if sc.get("eip") and f"({sc['eip']})" not in sc["name"] else ""
     return (f"### {sc['id']} — {sc['name']}{eip}\n\n"
             "```bash\n" + "\n".join(steps) + "\n```\n\n"

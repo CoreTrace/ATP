@@ -144,7 +144,7 @@ def build_info_tab(wb: Workbook) -> None:
     cell = ws.cell(row=r, column=1, value="CoreTrace — Acceptance Test Plan")
     cell.font = Font(bold=True, size=16, color=BLUE)
     r = line(r + 1, "Project", "CoreTrace — static and dynamic analysis toolchain for C/C++",
-             f"ATP v1.3 — {date.today().isoformat()} — Linux")
+             f"ATP v1.3.1 — {date.today().isoformat()} — Linux")
     r = line(r, "Start here",
              f"Everything needed to run this plan is in one public repository: {ATP_REPO}\n"
              f"1. Get it: git clone {ATP_REPO}.git   (or, on its GitHub page: Code, then Download ZIP)\n"
@@ -259,7 +259,9 @@ def build_info_tab(wb: Workbook) -> None:
              "Fixed in docker/Dockerfile (ARG *_REF), listed in the first table above. `cat /atp/VERSIONS` "
              "in the container, or `./atp.sh versions` on the host, prints what the image was built from.",
              "Each repository pins its own coretrace-compiler and coretrace-log versions; CMake fetches "
-             "them while the image builds.")
+             "them while the image builds. `ctrace` also pins the analyzers it embeds (stack analyzer "
+             "v0.23.1, concurrency analyzer v0.7.1): the CORE scenarios run those versions, not the "
+             "STACK and CONC revisions above.")
     r = line(r, "Offline", "The image build needs network access. Every scenario then runs offline.",
              "The scenarios run against the tools, sources and data included in the image.")
     r += 1

@@ -197,7 +197,7 @@ SCENARIOS = [
         steps=[
             "cd coretrace-stack-analyzer",
             "./build/stack_usage_analyzer test/security/buffer-overflow/01_buffer_overflow.c --warnings-only",
-            "python3 -B BTP-STACK-ANALYZER-F10.py",
+            "python3 -B BTP-STACK-ANALYZER-F10.py; echo \"exit=$?\"",
         ],
         expected=(
             'The analyzer reports, in `vuln_off_by_one`, `stack buffer overflow on '
@@ -205,7 +205,7 @@ SCENARIOS = [
             'the function that returns (array last valid index: 9)`, and `Diagnostics '
             'summary: info=0, warning=4, error=0`. The F10 proof script prints `[F10] '
             'BTP-STACK-ANALYZER-F10: PASS` as its first line (`PASS` in green), then its '
-            'evidence, and exits 0.'
+            'evidence, and ends with `exit=0`.'
         ),
     ),
     dict(
@@ -224,15 +224,15 @@ SCENARIOS = [
         steps=[
             "cd coretrace-stack-analyzer",
             "./build/stack_usage_analyzer test/cpy-buffer/bad-usage-memcpy.c --warnings-only",
-            "python3 -B BTP-STACK-ANALYZER-F2.py",
+            "python3 -B BTP-STACK-ANALYZER-F2.py; echo \"exit=$?\"",
         ],
         expected=(
-            'The first command reports `potential stack buffer overflow in memcpy on '
+            'Step 2 reports `potential stack buffer overflow in memcpy on '
             "variable 'buf'` with `destination stack buffer size: 10 bytes` and "
             '`requested 20 bytes to be copied/initialized`. The F2 proof covers memcpy, '
             'memset, deep aliasing and const-correctness: it prints `[F2] '
             'BTP-STACK-ANALYZER-F2: PASS` as its first line, then one `PASS` per check, '
-            'and exits 0.'
+            'and ends with `exit=0`.'
         ),
     ),
     dict(
@@ -279,16 +279,20 @@ SCENARIOS = [
             "./build/stack_usage_analyzer test/security/buffer-overflow/01_buffer_overflow.c --format=json | python3 -m json.tool > /dev/null && echo JSON_OK",
             "./build/stack_usage_analyzer test/security/buffer-overflow/01_buffer_overflow.c --format=sarif > /tmp/stack08.sarif",
             "python3 -c \"import json;d=json.load(open('/tmp/stack08.sarif'));print(d['runs'][0]['tool']['driver']['name'],len(d['runs'][0]['results']))\"",
-            "python3 -B BTP-STACK-ANALYZER-F5.py",
+            "python3 -B BTP-STACK-ANALYZER-F5.py > /tmp/stack08-f5.txt; echo \"exit=$?\"; "
+            "head -n 1 /tmp/stack08-f5.txt; wc -l < /tmp/stack08-f5.txt",
         ],
         expected=(
-            '`JSON_OK` is printed. The SARIF line prints `coretrace-stack-analyzer 5`: '
-            'the four warnings shown by step 2, plus one info-level diagnostic that '
-            '`--warnings-only` hides there. The F5 proof runs the three formats over '
-            'three fixtures and confirms diagnostic counts match across formats: it '
-            'prints `[F5] BTP-STACK-ANALYZER-F5: PASS` as its first line, then about a '
-            'thousand lines of raw output as evidence — scroll back up to read that first'
-            ' line. Exit 0.'
+            'Step 2 prints four warnings and ends with `Diagnostics summary: info=0, '
+            'warning=4, error=0`. Step 3 prints `JSON_OK`. Step 4 prints nothing: it '
+            'writes the SARIF report to a file. Step 5 reads that file and prints '
+            '`coretrace-stack-analyzer 5`: the four warnings of step 2, plus one '
+            'info-level diagnostic that `--warnings-only` hides there. Step 6, the F5 '
+            'proof, runs the three formats over three fixtures and confirms that the '
+            'diagnostic counts match across formats: it prints `exit=0`, then the '
+            'first line of its report, `[F5] BTP-STACK-ANALYZER-F5: PASS`, then the '
+            'number of lines of evidence written to `/tmp/stack08-f5.txt` (about a '
+            'thousand).'
         ),
     ),
     dict(
@@ -310,7 +314,7 @@ SCENARIOS = [
             "./build/stack_usage_analyzer test/test.cpp | head -5",
             "./build/stack_usage_analyzer test/test.cpp --demangle | head -5",
             "./build/stack_usage_analyzer test/test.cpp --format=json | python3 -c \"import sys,json;print(json.load(sys.stdin)['functions'][0]['name'])\"",
-            "python3 -B BTP-STACK-ANALYZER-F8.py",
+            "python3 -B BTP-STACK-ANALYZER-F8.py; echo \"exit=$?\"",
         ],
         expected=(
             'Default human output shows both forms on one line, e.g. '
@@ -319,7 +323,7 @@ SCENARIOS = [
             'the readable signature remains. JSON prints the raw symbol '
             '`_ZN12demo_symbols17scalar_parametersEidc`. The F8 proof prints `[F8] '
             'BTP-STACK-ANALYZER-F8: PASS` as its first line, then the mangled and '
-            'demangled symbols it checked, and exits 0.'
+            'demangled symbols it checked, and ends with `exit=0`.'
         ),
     ),
     dict(
@@ -336,12 +340,12 @@ SCENARIOS = [
         prerequisites=PRE_BUILT,
         steps=[
             "cd coretrace-stack-analyzer",
-            "./build/stack_usage_analyzer test/no-error/basic-main.c --warnings-only",
+            "./build/stack_usage_analyzer test/no-error/basic-main.c --warnings-only; echo \"exit=$?\"",
         ],
         expected=(
-            "Output is exactly `Mode: IR` followed by "
-            "`Diagnostics summary: info=0, warning=0, error=0`. No warning, "
-            "no error, exit code 0."
+            "Output contains `Mode: IR` and "
+            "`Diagnostics summary: info=0, warning=0, error=0`, then `exit=0`. "
+            "No warning, no error."
         ),
     ),
     dict(
@@ -392,13 +396,16 @@ SCENARIOS = [
         prerequisites=PRE_PY + " Takes about one minute on 8 cores.",
         steps=[
             "cd coretrace-stack-analyzer",
-            "python3 -u run_test.py --jobs 8",
+            "python3 -u run_test.py --jobs 8; echo \"exit=$?\"",
         ],
         expected=(
             'The run ends with `All tests passed.` and `Passed N/N tests.` with no '
-            'failure — 2916/2916 at the revision under test. Exit code 0. The report '
-            'includes `(smt-z3)` lines, proving the SMT pass ran and did not change the '
-            'verdicts.'
+            'failure — 2916/2916 at the revision under test — then `exit=0`. The report '
+            'includes `(smt-z3)` lines, proving the SMT pass ran: every fixture meets '
+            'the expectations written for each pass. Seven `skipping` lines are normal: '
+            'the unit-test binary is not built in the image, and six `resource-lifetime` '
+            'files are helper sources of cross-file tests, without expectations of '
+            'their own.'
         ),
     ),
     dict(
@@ -424,12 +431,16 @@ SCENARIOS = [
             "--fail-on error --json-out /tmp/atp-artifacts/ok.json "
             "--sarif-out /tmp/atp-artifacts/ok.sarif "
             "test/no-error/basic-main.c; echo \"exit=$?\"",
+            "ls /tmp/atp-artifacts; for f in /tmp/atp-artifacts/*.sarif; do "
+            "python3 -m json.tool \"$f\" > /dev/null && echo \"$f: valid JSON\"; done",
         ],
         expected=(
-            "First run prints `Findings summary: errors=1, warnings=1, "
+            "Step 3 prints `Findings summary: errors=1, warnings=1, "
             "infos=0`, then `CI gate failed (fail-on=error).` and `exit=1`. "
-            "Second run prints `exit=0`. All four artifact files exist and "
-            "the two .sarif files parse as JSON."
+            "Step 4 prints `exit=0`. Step 5 lists the four artifact files "
+            "(`bad.json`, `bad.sarif`, `ok.json`, `ok.sarif`), then prints "
+            "`/tmp/atp-artifacts/bad.sarif: valid JSON` and "
+            "`/tmp/atp-artifacts/ok.sarif: valid JSON`."
         ),
     ),
     dict(
@@ -505,7 +516,7 @@ SCENARIOS = [
             "unit it lists, and aggregate one summary — here the analyzer "
             "analysing its own source."
         ),
-        prerequisites=PRE_BUILT + " Takes about 1 minute on 8 cores.",
+        prerequisites=PRE_BUILT + " Takes 1 to 3 minutes.",
         steps=[
             "cd coretrace-stack-analyzer",
             "./build/stack_usage_analyzer --compile-commands=build/compile_commands.json "
@@ -540,24 +551,33 @@ SCENARIOS = [
             'for f in test/security/*/*.c; do printf \'%s: \' "${f#test/security/}"; ./build/stack_usage_analyzer "$f" --resource-model=models/resource-lifetime/generic.txt --format=json 2>/dev/null | python3 -c "import sys,json;print(\' \'.join(sorted({d[\'ruleId\'] for d in json.load(sys.stdin)[\'diagnostics\'] if d[\'severity\']!=\'INFO\'})))"; done',
         ],
         expected=(
-            '24 lines, one per file, each giving the rules reported as warnings or '
-            'errors. Every category shows its own rule: buffer-overflow '
-            '`StackBufferOverflow.EveryRun`; command-injection '
-            '`CommandInjection.NonLiteralCommand`; format-string '
-            '`FormatString.NonLiteral`; integer-overflow '
-            '`IntegerOverflow.SignedArithmetic`; memory-leak '
-            '`ResourceLifetime.MissingRelease`; null-dereference '
-            '`NullPointerDereference`; oob-read `OutOfBoundsRead.HeapIndex` or '
-            '`OutOfBoundsRead.MissingNullTerminator`; sizeof-pitfall `SizeofPitfall`; '
-            'stack-escape `StackPointerEscape`; toctou `TOCTOU.PathCheckThenUse`; '
-            'type-confusion `TypeConfusion.IncompatibleStructView`; uninitialized '
-            '`UninitializedLocalRead`; unsafe-functions `UnsafeFunction.DeprecatedGets`; '
-            'use-after-free `ResourceLifetime.UseAfterRelease`; variadic-mismatch '
-            '`VariadicFormatMismatch`. Two oob-read files, heap-index-masked.c and '
-            'heap-index-modulo.c, are safe variants and print nothing after their name. A'
-            ' Python `Traceback` on a line means the analyzer could not analyse that '
-            'file. The `--resource-model` option is what makes the memory-leak and '
-            'use-after-free categories report.'
+            '24 lines, one per file: `<category>/<file>: <rules reported as warnings '
+            'or errors>`. A Python `Traceback` on a line means the analyzer could not '
+            'analyse that file. The `--resource-model` option is what makes the '
+            'memory-leak and use-after-free categories report. Each line must show '
+            'the rule of its category, listed below. Rules are printed in alphabetical '
+            'order, so other rules may come before or after it.\n'
+            '- buffer-overflow: `StackBufferOverflow.EveryRun`\n'
+            '- command-injection: `CommandInjection.NonLiteralCommand`\n'
+            '- format-string: `FormatString.NonLiteral`\n'
+            '- integer-overflow (2 files): `IntegerOverflow.SignedArithmetic`\n'
+            '- memory-leak: `ResourceLifetime.MissingRelease`\n'
+            '- null-dereference (2 files): `NullPointerDereference`\n'
+            '- oob-read (7 files): `OutOfBoundsRead.HeapIndex` or '
+            '`OutOfBoundsRead.MissingNullTerminator`. Two safe variants, '
+            '`heap-index-masked.c` and `heap-index-modulo.c`, print nothing after their '
+            'name. Two other files hold safe code that this step still reports, as '
+            'their own header says: `heap-index-builtin-assume-limitation.c` (a known '
+            'limitation) and `smt-byte-index-in-bounds.c` (reported by the default '
+            'pass, cleared only by the SMT pass)\n'
+            '- sizeof-pitfall: `SizeofPitfall`\n'
+            '- stack-escape: `StackPointerEscape`\n'
+            '- toctou: `TOCTOU.PathCheckThenUse`\n'
+            '- type-confusion: `TypeConfusion.IncompatibleStructView`\n'
+            '- uninitialized: `UninitializedLocalRead`\n'
+            '- unsafe-functions: `UnsafeFunction.DeprecatedGets`\n'
+            '- use-after-free (2 files): `ResourceLifetime.UseAfterRelease`\n'
+            '- variadic-mismatch: `VariadicFormatMismatch`'
         ),
     ),
 
@@ -771,7 +791,8 @@ SCENARIOS = [
         ),
         prerequisites=(
             'ENV-02 passed. Run from /atp inside the container. Python and pytest are '
-            'preinstalled. Takes about 3 minutes.'
+            'preinstalled. Takes about 3 minutes on an 8-core laptop, up to 10 minutes '
+            'on a slower machine or under WSL.'
         ),
         steps=['cd coretrace-concurrency-analyzer',
          'ctest --test-dir build --output-on-failure',
@@ -815,20 +836,23 @@ SCENARIOS = [
     dict(
         id="CONC-10",
         component="coretrace-concurrency-analyzer",
-        name="Public C++ API through an external consumer",
+        name="Library linked by an external CMake project",
         category=SECONDARY,
         platform=LINUX,
         status=DONE,
         objective=(
-            "Check that the analyzer is consumable as a library by another "
-            "CMake project, which is how CoreTrace is meant to be embedded."
+            "Check that another CMake project can link the analyzer library and "
+            "call its public compilation entry point (C source to LLVM IR). The "
+            "analysis itself is exercised through the command-line tool in the "
+            "other CONC scenarios."
         ),
         prerequisites=(
             'ENV-02 passed. Run from /atp inside the container. LLVM 20 and CMake are '
             'provided by the image. The consumer reuses the coretrace-compiler and '
             "coretrace-log sources already present in the analyzer's build tree "
-            '(build/_deps), so no network access is needed. The build takes about 30 '
-            'seconds on 8 cores.'
+            '(build/_deps), so no network access is needed. The build runs 99 build '
+            'steps: about 30 seconds on an idle 8-core laptop, up to 6 minutes on a '
+            'slower or busy machine.'
         ),
         steps=[
             'cd coretrace-concurrency-analyzer',
@@ -842,7 +866,9 @@ SCENARIOS = [
             '/atp/coretrace-concurrency-analyzer/extern-project/build`. Step 3 compiles '
             'and links without error. Step 4 prints `Consumer compilation succeeded in bc'
             ' mode, payload=<n> bytes` (4524 observed): a separate CMake project linked '
-            'the analyzer library and compiled a source through its public API.'
+            'the analyzer library and compiled a source through its public API. The '
+            'consumer shipped with the analyzer stops there: it does not call the '
+            'analysis entry point.'
         ),
         eip="F12",
     ),
@@ -900,13 +926,13 @@ SCENARIOS = [
         prerequisites=PRE_PY,
         steps=[
             "cd coretrace-runtime-analyzer",
-            "python3 -B BTP-RUNTIME-ANALYZER_F4.py",
+            "python3 -B BTP-RUNTIME-ANALYZER_F4.py; echo \"exit=$?\"",
         ],
         expected=(
             "The script reports `instrumented_binary_generated=OK`, "
             "`instrumented_binary_executable=OK`, `coretrace_lines_collected=OK`, "
             "`entry_events_collected=OK`, `exit_events_collected=OK`, then "
-            "`[F4] result=OK`, exit 0. The collection block shows "
+            "`[F4] result=OK`, then `exit=0`. The collection block shows "
             "`entry_events=2` and `exit_events=2`."
         ),
     ),
@@ -926,16 +952,23 @@ SCENARIOS = [
         prerequisites=PRE_PY,
         steps=[
             "cd coretrace-runtime-analyzer",
-            "python3 -B BTP-RUNTIME-ANALYZER_F11.py --no-color",
+            "python3 -B BTP-RUNTIME-ANALYZER_F11.py --no-color; echo \"exit=$?\"",
         ],
         expected=(
-            'Output contains `ct: heap-buffer-overflow WRITE of size 1` with an '
-            '`access=...:18:15` line, an `alloc_site=...:6:63` line and `alloc_size=8`. '
-            'Status lines `runtime_analyzer_exit_reports_finding=OK` (the analyzer exits '
-            '1 when it reports a finding), `heap_buffer_overflow_reported=OK`, '
-            '`write_overflow_reported=OK`, `bounds_errors_collected=OK`, '
-            '`program_continued_after_detection=OK`, then a final `PASS`. The script '
-            'itself exits 0.'
+            'The output is about 75 lines: read it from the bottom. The last line is '
+            '`exit=0`: the script itself succeeds. Above it, `[F11] PASS: Overflow '
+            'detection at runtime via bounds instrumentation via '
+            'coretrace-runtime-analyzer.`, then a `collection` line and a `--------` '
+            'separator. Above those, nine status lines that all end with `=OK`, among '
+            'them `runtime_analyzer_exit_reports_finding=OK` (the analyzer exits 1 when '
+            'it reports a finding; the `exit_code=0` printed higher up is the exit '
+            'code of the analysed program), `program_continued_after_detection=OK`, '
+            '`heap_buffer_overflow_reported=OK`, `write_overflow_reported=OK` and '
+            '`bounds_errors_collected=OK`. Higher up, the report itself: '
+            '`ct: heap-buffer-overflow WRITE of size 1`, followed by a line with '
+            '`access=...:18:15` and a line with `alloc_size=8` and '
+            '`alloc_site=...:6:63` (in the `runtime-analyzer: stderr` block; the same '
+            'line appears once more higher up, without these two lines).'
         ),
     ),
     dict(
@@ -1044,13 +1077,13 @@ SCENARIOS = [
             "Run the runtime analyzer's own test suite: unit tests, the library API, the "
             'command line, the fixtures and the installed layout.'
         ),
-        prerequisites=PRE_BUILT + " Takes about 30 seconds.",
+        prerequisites=PRE_BUILT + " Takes 30 seconds to one minute.",
         steps=[
             'cd coretrace-runtime-analyzer',
-            'ctest --test-dir build --output-on-failure',
+            'ctest --test-dir build --output-on-failure; echo "exit=$?"',
         ],
         expected=(
-            '`100% tests passed, 0 tests failed out of 17`. Exit code 0.'
+            '`100% tests passed, 0 tests failed out of 17`, then `exit=0`.'
         ),
     ),
 
@@ -1128,15 +1161,24 @@ SCENARIOS = [
             "\"method\":\"run_analysis\",\"params\":{\"input\":[\"./tests/null_pointer.c\"],"
             "\"invoke\":[\"ctrace_stack_analyzer\"],\"static_analysis\":false,"
             "\"dynamic_analysis\":false,\"async\":false}}'",
-            "curl -s -o /dev/null -w '%{http_code}\\n' -X POST http://127.0.0.1:8099/shutdown "
+            "curl -s -o /dev/null -w '%{http_code}\\n' -X POST -d '' http://127.0.0.1:8099/shutdown "
             "-H 'Authorization: Bearer atp-secret'",
+            "sleep 1; pgrep -f 'serve-port 8099' > /dev/null && echo \"server running\" "
+            "|| echo \"server stopped\"",
         ],
         expected=(
             "The /api call returns JSON with `\"status\":\"ok\"`, "
             "`\"proto\":\"coretrace-1.0\"`, `\"id\":1`, an "
             "`\"invoked_tools\":[\"ctrace_stack_analyzer\"]` field and a "
             "`\"diagnostics_summary_total\"` object. The shutdown call prints "
-            "`202` and the background server exits."
+            "`202`, then step 6 prints `server stopped`: the background server "
+            "has exited. Before the JSON, the server prints in the same terminal "
+            "its log (lines carrying `== CoreTrace ==`) and the stack analyzer's "
+            "own report, from `Mode: IR` to `Diagnostics summary: info=0, "
+            "warning=1, error=1`; the `[!!!Error]` line in it is the finding on "
+            "the analysed file, not a failure. The shell's job notices "
+            "(`[1] <pid>` when the server starts, a line starting with `[1]+` "
+            "when it stops) are normal too."
         ),
         eip="F9",
     ),
@@ -1158,16 +1200,24 @@ SCENARIOS = [
             "./build/ctrace --ipc serve --serve-host 127.0.0.1 --serve-port 8098 "
             "--shutdown-token atp-secret &",
             "sleep 2",
-            "curl -s -o /dev/null -w 'no-token=%{http_code}\\n' -X POST http://127.0.0.1:8098/shutdown",
-            "curl -s -o /dev/null -w 'wrong-token=%{http_code}\\n' -X POST "
+            "curl -s -o /dev/null -w 'no-token=%{http_code}\\n' -X POST -d '' http://127.0.0.1:8098/shutdown",
+            "curl -s -o /dev/null -w 'wrong-token=%{http_code}\\n' -X POST -d '' "
             "http://127.0.0.1:8098/shutdown -H 'Authorization: Bearer wrong'",
-            "curl -s -o /dev/null -w 'good-token=%{http_code}\\n' -X POST "
+            "pgrep -f 'serve-port 8098' > /dev/null && echo \"server running\" "
+            "|| echo \"server stopped\"",
+            "curl -s -o /dev/null -w 'good-token=%{http_code}\\n' -X POST -d '' "
             "http://127.0.0.1:8098/shutdown -H 'Authorization: Bearer atp-secret'",
+            "sleep 1; pgrep -f 'serve-port 8098' > /dev/null && echo \"server running\" "
+            "|| echo \"server stopped\"",
         ],
         expected=(
-            "`no-token=403`, `wrong-token=403`, `good-token=202`. The server "
-            "is still serving after the two rejected calls and stops only "
-            "after the third."
+            "`no-token=403`, `wrong-token=403`, then `server running`: the two "
+            "rejected calls did not stop it. `good-token=202`, then "
+            "`server stopped`: only the call carrying the right token stops "
+            "the server. The server writes its log to the same terminal: lines "
+            "carrying `== CoreTrace ==`, and the shell's job notices (`[1] <pid>` "
+            "when the server starts, a line starting with `[1]+` when it stops), "
+            "are normal."
         ),
         eip="F9",
     ),
@@ -1220,10 +1270,10 @@ SCENARIOS = [
         prerequisites=PRE_BUILT + " Takes less than a minute.",
         steps=[
             "cd coretrace",
-            "ctest --test-dir build --output-on-failure",
+            "ctest --test-dir build --output-on-failure; echo \"exit=$?\"",
         ],
         expected=(
-            '`100% tests passed, 0 tests failed out of 99`. Exit code 0.'
+            '`100% tests passed, 0 tests failed out of 99`, then `exit=0`.'
         ),
     ),
     dict(
@@ -1243,14 +1293,26 @@ SCENARIOS = [
             "cd coretrace",
             "python3 tests/BTP-STACK-ANALYZER-F7 --ctrace-bin ./build/ctrace --iterations 1 "
             "--warmups 0 --min-speedup-ratio 0; echo \"exit=$?\"",
+            "for j in 1 4; do ./build/ctrace -j$j --fail-on none --invoke "
+            "cppcheck,ctrace_stack_analyzer --input "
+            "tests/EmptyForStatement.cc,tests/null_pointer.c 2>&1 | grep -oE "
+            "'\\((cppcheck|ctrace_stack_analyzer)\\) Diagnostics summary.*|Verdict:.*' "
+            "| sort > /tmp/atp-j$j.txt; done; cat /tmp/atp-j4.txt; "
+            "diff /tmp/atp-j1.txt /tmp/atp-j4.txt && echo \"same results with -j1 and -j4\"",
         ],
         expected=(
+            "Step 2: the script starts one `ctrace` per tool. "
             "The script prints `sync model: sequential CoreTrace tool invocations with -j1`, "
             "`async model: parallel CoreTrace tool invocations with -j4`, a `speedup:` line, "
             "and a `diagnostics:` line whose `\"async\"` and `\"sync\"` entries hold the "
             "same counts for `cppcheck` and `ctrace_stack_analyzer`. It ends with `exit=0`: "
             "the script exits non-zero when the two modes disagree. The speed-up value "
-            "depends on the machine and is not the check."
+            "depends on the machine and is not the check. Step 3 runs the two tools "
+            "inside a single `ctrace`, with `-j1` then with `-j4`, and prints "
+            "`(cppcheck) Diagnostics summary: info=0, warning=2, "
+            "error=1`, `(ctrace_stack_analyzer) Diagnostics summary: info=0, warning=1, "
+            "error=1`, `Verdict: info=0, warning=3, error=2, fail-on=none (exit code 0)`, "
+            "then `same results with -j1 and -j4`."
         ),
     ),
     dict(
@@ -1293,15 +1355,19 @@ SCENARIOS = [
         steps=[
             'cd coretrace',
             './build/ctrace --invoke ctrace_stack_analyzer,coretrace-concurrency-analyzer --input ../coretrace-concurrency-analyzer/tests/fixtures/concurrency/data-race/data_race_basic.c --report-file /tmp/atp-multi.json; echo "exit=$?"',
+            'git -C build/_deps/stack_analyzer-src describe --tags; git -C build/_deps/concurrency_analyzer-src describe --tags',
         ],
         expected=(
-            'The log shows both tools running: `Running coretrace-concurrency-analyzer on'
+            'The log of step 2 shows both tools running: `Running coretrace-concurrency-analyzer on'
             ' 1 file(s)` and `Running CoreTrace Stack Analyzer on`. Each reports its own '
             'summary: `(coretrace-concurrency-analyzer) Diagnostics summary: info=0, '
             'warning=0, error=1` and `(ctrace_stack_analyzer) Diagnostics summary: '
-            'info=1, warning=2, error=0`. The last line adds them up: `Verdict: info=1, '
+            'info=1, warning=2, error=0`. Its last line adds them up: `Verdict: info=1, '
             'warning=2, error=1, fail-on=error (exit code 2)`, then `exit=2` — the data '
-            'race is an error-level finding.'
+            'race is an error-level finding. Step 3 prints `v0.23.1` and `v0.7.1`: the '
+            'analyzer versions built into `ctrace`. They are fixed by the `coretrace` '
+            'repository and are not the revisions tested by the STACK and CONC '
+            'scenarios (those are listed by `cat /atp/VERSIONS`).'
         ),
     ),
 ]
